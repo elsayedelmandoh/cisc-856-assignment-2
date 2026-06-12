@@ -1,209 +1,311 @@
-elsayed elmandouh - 20596379 - cisc 856 - reinforcement learning, queen's university
+Elsayed Elmandouh - 20596379 - CISC 856 - Reinforcement Learning,
+Queen's University
 
----
+# Objective
 
-## 1. objective
+Apply four Monte Carlo methods to a 3x4 gridworld environment and
+compare how they converge, what policies they learn, and how well each
+explores.
 
-apply four monte carlo methods to a 3x4 gridworld environment and compare how they converge, what policies they learn, and how well each explores.
+# Environment
 
----
+The agent moves around a 3x4 grid with 12 states (0-11):
 
-## 2. environment
+     0   1   2   3(g)     <- goal (green, +1, terminal)
+     4   5(w) 6   7(d)    <- wall (blocked), danger (red, -1, non-terminal)
+     8(s) 9  10  11       <- start (bottom-left)
 
-the agent moves around a 3x4 grid with 12 states (0-11):
+  Parameter          Value
+  ------------------ -------------------------------------
+  Actions            Up, Right, Left, Down
+  Start              State 8 (bottom-left)
+  Wall               State 5 (bounce back, cannot enter)
+  Goal               State 3 (+1 reward, ends episode)
+  Danger             State 7 (-1 reward, keeps going)
+  Step reward        $-0.1$
+  Max steps          30
+  Discount (gamma)   0.95
 
-```
- 0   1   2   3(g)     ← goal (green, +1, terminal)
- 4   5(w) 6   7(d)    ← wall (blocked), danger (red, -1, non-terminal)
- 8(s) 9  10  11       ← start (bottom-left)
-```
+  : Environment parameters.
 
-| parameter | value |
-|-----------|-------|
-| actions | up, right, left, down |
-| start | state 8 (bottom-left) |
-| wall | state 5 (bounce back, can't enter) |
-| goal | state 3 (+1 reward, ends episode) |
-| danger | state 7 (-1 reward, keeps going) |
-| step reward | -0.1 |
-| max steps | 30 |
-| discount (gamma) | 0.95 |
+If the agent hits a wall or the edge of the grid it stays in place. The
+danger cell gives a penalty but does not end the episode --- the agent
+has to learn to deal with it.
 
-if the agent hits a wall or the edge of the grid it stays in place. the danger cell gives a penalty but doesn't end the episode - the agent has to learn to deal with it.
+# Methodology
 
----
+## How Monte Carlo Works
 
-## 3. methodology
+Monte Carlo methods learn by finishing whole episodes first, then
+looking back at what happened. After each episode we calculate the
+discounted return (sum of future rewards) for every state-action pair
+and average them to estimate $Q(s,a)$. The policy improves by picking
+the action with the highest $Q$-value.
 
-### 3.1 how monte carlo works
+All four algorithms use **first-visit MC** --- only the first time a
+(state, action) pair shows up in an episode counts. This keeps variance
+lower than every-visit.
 
-monte carlo methods learn by finishing whole episodes first, then looking back at what happened. after each episode we calculate the discounted return (sum of future rewards) for every state-action pair and average them to estimate q(s,a). the policy improves by picking the action with the highest q-value.
+## Algorithm I - On-Policy MC with Exploring Starts
 
-all four algorithms use **first-visit mc** - only the first time a (state, action) pair shows up in an episode counts. this keeps variance lower than every-visit.
+**How it works.** Every episode starts with a random (state, action)
+pair --- any state that is not the goal or wall, any random action.
+After that first step the agent follows its current greedy policy. This
+guarantees every pair gets explored eventually without needing any
+epsilon parameter.
 
-### 3.2 algorithm i - on-policy mc with exploring starts
+**Update rule.** After the episode ends, we compute returns backwards
+($G_t = R_t + \gamma G_{t+1}$). For each first visit to $(s,a)$,
+$Q(s,a)$ becomes the running average of all observed returns. Then the
+policy is updated greedily: $\pi(s) = \arg\max_a Q(s,a)$.
 
-**how it works.** every episode starts with a random (state, action) pair - any state that isn't the goal or wall, any random action. after that first step the agent follows its current greedy policy. this guarantees every pair gets explored eventually without needing any epsilon parameter.
+## Algorithm II - On-Policy MC with Epsilon-Greedy
 
-**update rule.** after the episode ends, we compute returns backwards (g_t = r_t + γ * g_{t+1}). for each first visit to (s,a), q(s,a) becomes the running average of all observed returns. then the policy is updated greedily: π(s) = argmax_a q(s,a).
+**How it works.** Instead of random starts, the agent always starts at
+state 8 and picks actions with epsilon-greedy: 10% of the time it acts
+randomly, 90% of the time it picks the best known action. The same
+policy collects data and gets improved --- truly on-policy.
 
-### 3.3 algorithm ii /ses on-policy mc with epsilon-greedy
+**Update rule.** Same first-visit update for $Q$. The policy is
+maintained as a proper epsilon-soft distribution:
 
-**how it works.** instead of random starts, the agent always starts at state 8 and picks actions with epsilon-greedy: 10% of the time it acts randomly, 90% of the time it picks the best known action. the same policy collects data and gets improved - truly on-policy.
+    pi(s, a) = 1 - eps + eps/|A|   if a is the best action
+            = eps/|A|              otherwise
 
-**update rule.** same first-visit update for q. the policy is maintained as a proper epsilon-soft distribution:
+## Algorithm III - Off-Policy MC Prediction
 
-```
-π(s, a) = 1 - ε + ε/|a|   if a is the best action
-       = ε/|a|            otherwise
-```
+**How it works.** Here we separate behaviour from learning. A uniform
+random policy collects episodes, but we use those episodes to evaluate a
+*different* target policy (the greedy policy from Algorithm I). This is
+useful when you cannot or do not want to execute the target policy, but
+still want to know how good it is.
 
-### 3.4 algorithm iii - off-policy mc prediction
+**Importance sampling.** The returns from the behaviour policy are
+reweighted using:
 
-**how it works.** here we separate behaviour from learning. a uniform random policy collects episodes, but we use those episodes to evaluate a *different* target policy (the greedy policy from algorithm i). this is useful when you can't or don't want to execute the target policy, but still want to know how good it is.
+    rho_t = prod pi_target(a_k|s_k) / pi_behaviour(a_k|s_k)
 
-**importance sampling.** the returns from the behaviour policy are reweighted using:
+Since the target policy is deterministic, rho becomes zero at the first
+mismatch. We use **weighted importance sampling** --- instead of a
+simple average we do:
 
-```
-ρ_t = ∏ π_target(a_k|s_k) / π_behaviour(a_k|s_k)
-```
+    C(s) += w
+    V(s) += (w / C(s)) * (G - V(s))
 
-since the target policy is deterministic, ρ becomes zero at the first mismatch. we use **weighted importance sampling** - instead of a simple average we do:
+Weighted IS beats ordinary IS because it has much lower variance (the
+denominator grows with experience), at the cost of a tiny bias that
+disappears with enough data.
 
-```
-c(s) += w
-v(s) += (w / c(s)) * (g - v(s))
-```
+## Algorithm IV - Off-Policy MC Control
 
-weighted is beats ordinary is because it has much lower variance (the denominator grows with experience), at the cost of a tiny bias that disappears with enough data.
+**How it works.** The most flexible setup: a uniform random behaviour
+policy collects data while the agent learns a greedy target policy. This
+means full exploration (behaviour is always random) while still
+converging to the optimal policy.
 
-### 3.5 algorithm iv - off-policy mc control
+**Update rule.** The $Q$-function is updated incrementally with weighted
+importance sampling:
 
-**how it works.** the most flexible setup: a uniform random behaviour policy collects data while the agent learns a greedy target policy. this means full exploration (behaviour is always random) while still converging to the optimal policy.
+    C(s,a) += w
+    Q(s,a) += (w / C(s,a)) * (G - Q(s,a))
+    pi(s)   = argmax_a Q(s,a)
+
+The importance weight $w$ starts at 1 and accumulates backward. When the
+behaviour action differs from what the greedy target would pick, $w$
+drops to zero for all earlier steps and we stop. The target policy gets
+updated after each step of the backward pass.
 
-**update rule.** the q-function is updated incrementally with weighted importance sampling:
+# Implementation
+
+The code lives in three files:
+
+- **`src/config/settings.py`** --- Grid dimensions, rewards, action
+  mappings. Loads from `.env` so you can tweak without touching code.
+
+- **`src/utils/helpers.py`** --- The environment dynamics (`step`,
+  `generate_episode`, `compute_returns`), all four MC algorithms, and
+  the plotting functions.
+
+- **`main.py`** --- Runs all four algorithms, saves three figures,
+  prints Q-tables and V-values to the terminal.
+
+**Hyperparameters.** Algorithms I and II run for 8,000 episodes.
+Algorithms III and IV (the off-policy ones) run for 16,000 episodes
+because importance sampling introduces more variance that needs more
+data to average out.
+
+# Results
+
+## Learned Q-Values (On-Policy Exploring Starts)
+
+  State            Up       Right        Left    Down Best
+  ------- ----------- ----------- ----------- ------- -------
+  0             0.468   **0.616**       0.476   0.343 Right
+  1             0.607   **0.755**       0.486   0.617 Right
+  2             0.743   **0.900**       0.617   0.617 Right
+  Goal          0.000       0.000       0.000   0.000 ---
+  4         **0.484**       0.352       0.343   0.187 Up
+  6         **0.754**    $-0.245$       0.601   0.472 Up
+  Fire      **0.900**    $-0.245$       0.608   0.327 Up
+  Start     **0.356**       0.342       0.165   0.216 Up
+  9             0.340   **0.482**       0.219   0.353 Right
+  10        **0.612**       0.346       0.353   0.458 Up
+  11         $-0.245$       0.350   **0.483**   0.346 Left
+
+  : Learned $Q$-values and greedy policy for on-policy MC with exploring
+  starts.
+
+The learned policy makes intuitive sense:
+
+- Top row (states 0-2) $\rightarrow$ move right toward the goal at state
+  3.
+
+- Middle row (states 4, 6) $\rightarrow$ move up toward the top row.
 
-```
-c(s,a) += w
-q(s,a) += (w / c(s,a)) * (g - q(s,a))
-π(s)   = argmax_a q(s,a)
-```
+- Bottom row $\rightarrow$ states 8 and 10 go up; state 9 goes right to
+  10 then up.
+
+- State 11 (bottom-right corner) $\rightarrow$ moves left to 10 then up.
 
-the importance weight w starts at 1 and accumulates backward. when the behaviour action differs from what the greedy target would pick, w drops to zero for all earlier steps and we stop. the target policy gets updated after each step of the backward pass.
+- The danger cell (7) $\rightarrow$ moves up (away from danger, toward
+  goal).
+
+- State 6 $\rightarrow$ moves up (toward goal) --- the agent correctly
+  ignores the $-0.1$ step penalty to get closer.
+
+## State-Value Estimates (Off-Policy Prediction)
+
+  State     $V(s)$
+  ------- --------
+  0          0.578
+  1          0.726
+  2          0.900
+  Goal       0.000
+  4          0.444
+  6          0.726
+  Fire       0.900
+  Start      0.331
+  9          0.448
+  10         0.574
+  11         0.402
+
+  : State-value estimates from off-policy weighted importance sampling.
 
----
+The value estimates follow a clear gradient: states closer to the goal
+have higher values. State 2 (right next to goal) hits $V = 0.900$. The
+start state is at $V = 0.331$ --- lower because it takes more steps to
+reach the goal.
+
+## Learned Policies
 
-## 4. implementation
+<figure id="fig:policies" data-latex-placement="ht!">
+<img src="../../docs/02-results/fig01_mc_policies.png" style="width:95.0%" />
+<figcaption>Policy comparison — all three control methods.</figcaption>
+</figure>
 
-the code lives in three files:
+Figure [1](#fig:policies){reference-type="ref" reference="fig:policies"}
+compares the $Q$-value heatmaps and policy arrows for all three control
+methods. All three discover essentially the same optimal path: Start (8)
+$\rightarrow$ Up $\rightarrow$ 4 $\rightarrow$ Up $\rightarrow$ 0
+$\rightarrow$ Right $\rightarrow$ 1 $\rightarrow$ Right $\rightarrow$ 2
+$\rightarrow$ Right $\rightarrow$ Goal (3). The off-policy control
+method has noisier $Q$-values at less-visited states but the policy
+stays correct.
 
-- **`src/config/settings.py`** - grid dimensions, rewards, action mappings. loads from `.env` so you can tweak without touching code.
-- **`src/utils/helpers.py`** - the environment dynamics (`step`, `generate_episode`, `compute_returns`), all four mc algorithms, and the plotting functions.
-- **`main.py`** - runs all four algorithms, saves three figures, prints q-tables and v-values to the terminal.
+## Off-Policy Prediction Heatmap
 
-**hyperparameters.** algorithms i and ii run for 8,000 episodes. algorithms iii and iv (the off-policy ones) run for 16,000 episodes because importance sampling introduces more variance that needs more data to average out.
+<figure id="fig:prediction" data-latex-placement="ht!">
+<img src="../../docs/02-results/fig02_mc_prediction.png" style="width:70.0%" />
+<figcaption>State-value function from weighted importance
+sampling.</figcaption>
+</figure>
 
----
+Figure [2](#fig:prediction){reference-type="ref"
+reference="fig:prediction"} shows the state-value function $V(s)$
+estimated by off-policy weighted importance sampling. The target policy
+is the greedy policy learned by Algorithm I. The heatmap clearly shows
+higher values near the goal, with the wall cell blanked out.
 
-## 5. results
+## Learning Curves
 
-### 5.1 learned q-values (on-policy exploring starts)
+<figure id="fig:curves" data-latex-placement="ht!">
+<img src="../../docs/02-results/fig03_mc_learning_curves.png" style="width:85.0%" />
+<figcaption>Episode reward curves (window=200).</figcaption>
+</figure>
 
-| state | up | right | left | down | best |
-|-------|----|-------|------|------|------|
-| 0 | 0.468 | **0.616** | 0.476 | 0.343 | right |
-| 1 | 0.607 | **0.755** | 0.486 | 0.617 | right |
-| 2 | 0.743 | **0.900** | 0.617 | 0.617 | right |
-| goal | 0.000 | 0.000 | 0.000 | 0.000 | - |
-| 4 | **0.484** | 0.352 | 0.343 | 0.187 | up |
-| 6 | **0.754** | -0.245 | 0.601 | 0.472 | up |
-| fire | **0.900** | -0.245 | 0.608 | 0.327 | up |
-| start | **0.356** | 0.342 | 0.165 | 0.216 | up |
-| 9 | 0.340 | **0.482** | 0.219 | 0.353 | right |
-| 10 | **0.612** | 0.346 | 0.353 | 0.458 | up |
-| 11 | -0.245 | 0.350 | **0.483** | 0.346 | left |
+Figure [3](#fig:curves){reference-type="ref" reference="fig:curves"}
+plots total reward per episode smoothed over 200 episodes. All three
+methods converge to stable positive reward:
 
-the learned policy makes intuitive sense:
-- top row (states 0-2) → move right toward the goal at state 3
-- middle row (states 4, 6) → move up toward the top row
-- bottom row → state 8 and 10 go up; state 9 goes right to 10 then up
-- state 11 (bottom-right corner) → moves left to 10 then up
-- the danger cell (7) → moves up (away from danger, toward goal)
-- state 6 → moves up (toward goal) - the agent correctly ignores the -0.1 step penalty to get closer
+- **Exploring starts** --- converges fastest, reaching positive reward
+  within $\sim$`<!-- -->`{=html}500 episodes.
 
-### 5.2 state-value estimates (off-policy prediction)
+- **Epsilon-greedy** --- slightly slower start because the 10% random
+  actions add noise, but converges to the same level.
 
-| state | v(s) |
-|-------|------|
-| 0 | 0.578 |
-| 1 | 0.726 |
-| 2 | 0.900 |
-| goal | 0.000 |
-| 4 | 0.444 |
-| 6 | 0.726 |
-| fire | 0.900 |
-| start | 0.331 |
-| 9 | 0.448 |
-| 10 | 0.574 |
-| 11 | 0.402 |
+- **Off-policy control** --- takes the longest and has the most variance
+  (needs 2$\times$ episodes), because the uniform behaviour policy
+  generates many irrelevant trajectories.
 
-the value estimates follow a clear gradient: states closer to the goal have higher values. state 2 (right next to goal) hits v = 0.900. the start state is at v = 0.331 - lower because it takes more steps to reach the goal.
+# Exploration Strategy Breakdown
 
-### 5.3 learned policies
+  Method                           How It Explores                     Efficiency                                    Coverage
+  -------------------------------- ----------------------------------- --------------------------------------------- ----------------------------
+  Exploring starts                 Random $(s,a)$ at episode start     High --- every pair visited directly          Guaranteed from episode 1
+  Epsilon-greedy                   10% random actions during episode   Medium --- 10% of steps are wasteful          Asymptotic
+  Off-policy (uniform behaviour)   Fully random policy                 Low --- most trajectories useless to target   Guaranteed by construction
 
-![policy comparison - all three control methods](../02-results/fig01_mc_policies.png)
+  : Exploration strategy comparison.
 
-figure 1 compares the q-value heatmaps and policy arrows for all three control methods. all three discover essentially the same optimal path: start (8) → up → 4 → up → 0 → right → 1 → right → 2 → right → goal (3). the off-policy control method has noisier q-values at less-visited states but the policy stays correct.
+**Exploring starts** is the most efficient for a small grid like this
+--- every (state, action) gets sampled immediately. The downside is that
+real environments rarely let you start in any state you want.
 
-### 5.4 off-policy prediction heatmap
+**Epsilon-greedy** is the most practical general-purpose method. One
+hyperparameter controls the exploration-exploitation tradeoff, and it
+works without any special environment access. The 10% random noise is
+visible in the learning curves but does not hurt the final policy.
 
-![state-value function from weighted is](../02-results/fig02_mc_prediction.png)
+**Off-policy methods** are the most flexible --- they can learn from any
+source of data, even data collected by a different agent. The tradeoff
+is efficiency: the uniform behaviour policy generates many episodes that
+do not follow the target policy, so it needs roughly 2$\times$ more
+episodes. Weighted importance sampling is essential here --- ordinary
+importance sampling would have infinite variance for this problem.
 
-figure 2 shows the state-value function v(s) estimated by off-policy weighted importance sampling. the target policy is the greedy policy learned by algorithm i. the heatmap clearly shows higher values near the goal, with the wall cell blanked out.
+# What Went Wrong and What We Learned
 
-### 5.5 learning curves
+## Importance Sampling Variance
 
-![episode reward curves (window=200)](../02-results/fig03_mc_learning_curves.png)
+The off-policy algorithms struggled with high variance because the
+importance sampling ratio multiplies across time steps. Weighted
+importance sampling helped a lot, but even then the off-policy control
+method needed twice as many episodes to stabilize.
 
-figure 3 plots total reward per episode smoothed over 200 episodes. all three methods converge to stable positive reward:
-- **exploring starts** - converges fastest, reaching positive reward within ~500 episodes
-- **epsilon-greedy** - slightly slower start because the 10% random actions add noise, but converges to the same level
-- **off-policy control** - takes the longest and has the most variance (needs 2x episodes), because the uniform behaviour policy generates lots of irrelevant trajectories
+## The Danger Cell Is Tricky
 
----
+The danger cell (state 7) gives $-1$ reward but does not end the
+episode. This makes the problem more realistic --- the agent needs to
+learn when it is worth taking a hit versus when to avoid it. The learned
+solution routes through danger only when it is the best path (moving up
+from state 7 toward the goal).
 
-## 6. exploration strategy breakdown
+## The Wall Creates a Bottleneck
 
-| method | how it explores | efficiency | coverage |
-|--------|----------------|------------|----------|
-| exploring starts | random (state, action) at episode start | high - every pair visited directly | guaranteed from episode 1 |
-| epsilon-greedy | 10% random actions during episode | medium - 10% of steps are wasteful | asymptotic |
-| off-policy (uniform behaviour) | fully random policy | low - most trajectories useless to target | guaranteed by construction |
+State 5 is a wall that the agent bounces off, staying in place and
+getting the step penalty. This blocks the direct path up the middle of
+the grid, forcing the agent to go around the left or right side.
 
-**exploring starts** is the most efficient for a small grid like this - every (state, action) gets sampled immediately. the downside is that real environments rarely let you start in any state you want.
+## Off-Policy Control Stability
 
-**epsilon-greedy** is the most practical general-purpose method. one hyperparameter controls the exploration-exploitation tradeoff, and it works without any special environment access. the 10% random noise is visible in the learning curves but doesn't hurt the final policy.
+In the first few episodes the target policy is basically random, so it
+almost never matches the behaviour policy. This means the importance
+weight drops to zero early in the backward pass and very little learning
+happens. Randomizing the initial target policy helped avoid an initial
+bias toward action 0 (up) that made this worse.
 
-**off-policy methods** are the most flexible - they can learn from any source of data, even data collected by a different agent. the tradeoff is efficiency: the uniform behaviour policy generates tons of episodes that don't follow the target policy, so it needs roughly 2x more episodes. weighted importance sampling is essential here - ordinary importance sampling would have infinite variance for this problem.
+# References {#references .unnumbered}
 
----
-
-## 7. what went wrong and what we learned
-
-### importance sampling variance
-the off-policy algorithms struggled with high variance because the importance sampling ratio multiplies across time steps. weighted importance sampling helped a lot, but even then the off-policy control method needed twice as many episodes to stabilize.
-
-### the danger cell is tricky
-the danger cell (state 7) gives -1 reward but doesn't end the episode. this makes the problem more realistic - the agent needs to learn when it's worth taking a hit versus when to avoid it. the learned solution routes through danger only when it's the best path (moving up from state 7 toward the goal).
-
-### the wall creates a bottleneck
-state 5 is a wall that the agent bounces off, staying in place and getting the step penalty. this blocks the direct path up the middle of the grid, forcing the agent to go around the left or right side.
-
-### off-policy control stability
-in the first few episodes the target policy is basically random, so it almost never matches the behaviour policy. this means the importance weight drops to zero early in the backward pass and very little learning happens. randomizing the initial target policy helped avoid an initial bias toward action 0 (up) that made this worse.
-
----
-
-## references
-
-1. precup, d., sutton, r. s., & singh, s. (2000). eligibility traces for off-policy policy evaluation. *icml 2000* - https://www.researchgate.net/publication/2397560_Eligibility_Traces_for_Off-Policy_Policy_Evaluation
+1.  Precup, D., Sutton, R. S., & Singh, S. (2000). Eligibility Traces
+    for Off-Policy Policy Evaluation. *ICML 2000*.
+    <https://www.researchgate.net/publication/2397560_Eligibility_Traces_for_Off-Policy_Policy_Evaluation>
