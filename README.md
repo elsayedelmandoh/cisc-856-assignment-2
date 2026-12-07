@@ -1,41 +1,41 @@
-# cisc 856 assignment 2 - monte carlo methods in rl
+# CISC 856 Assignment 2 - Monte Carlo Methods in RL
 
-elsayed elmandouh - 20596379 - reinforcement learning - queen's university
-
----
-
-## table of contents
-
-- [overview](#overview)
-- [gridworld environment](#gridworld-environment)
-- [algorithms](#algorithms)
-- [setup](#setup)
-- [usage](#usage)
-- [project structure](#project-structure)
-- [results](#results)
-- [report](#report)
-- [author](#author)
+Elsayed Elmandouh - 20596379 - Reinforcement Learning - Queen's University
 
 ---
 
-## overview
+## Table of contents
 
-this project applies four monte carlo reinforcement learning methods to a 3x4 gridworld environment. the agent starts at state 8 (bottom-left) and must navigate around a wall and past a danger cell to reach the goal at state 3 (top-right) for a +1 reward
+- [Overview](#overview)
+- [GridWorld environment](#gridworld-environment)
+- [Algorithms](#algorithms)
+- [Setup](#setup)
+- [Usage](#usage)
+- [Project structure](#project-structure)
+- [Results](#results)
+- [Report](#report)
+- [Author](#author)
 
-### algorithms implemented
+---
 
-| # | algorithm | type | points |
+## Overview
+
+This project applies four Monte Carlo reinforcement learning methods to a 3x4 GridWorld environment. The agent starts at state 8 (bottom-left) and must navigate around a wall and past a danger cell to reach the goal at state 3 (top-right) for a +1 reward
+
+### Algorithms implemented
+
+| # | Algorithm | Type | Points |
 |---|-----------|------|--------|
-| i | on-policy mc with exploring starts | control (on-policy) | 10 |
-| ii | on-policy mc without exploring starts | control (on-policy) | 10 |
-| iii | off-policy mc prediction (weighted is) | prediction (off-policy) | 10 |
-| iv | off-policy mc control (weighted is) | control (off-policy) | 10 |
+| i | On-policy MC with exploring starts | Control (on-policy) | 10 |
+| ii | On-policy MC without exploring starts | Control (on-policy) | 10 |
+| iii | Off-policy MC prediction (weighted IS) | Prediction (off-policy) | 10 |
+| iv | Off-policy MC control (weighted IS) | Control (off-policy) | 10 |
 
-**code total: 40/40**
+**Code total: 40/40**
 
 ---
 
-## gridworld environment
+## GridWorld environment
 
 ```
  0   1   2   3(g)     ← goal (green, +1, terminal)
@@ -43,39 +43,39 @@ this project applies four monte carlo reinforcement learning methods to a 3x4 gr
  8(s) 9  10  11       ← start (bottom-left)
 ```
 
-| parameter | value |
+| Parameter | Value |
 |-----------|-------|
-| grid size | 3x4 (12 states) |
-| actions | up, right, left, down |
-| start | state 8 (bottom-left) |
-| wall | state 5 (bounce back) |
-| goal | state 3 (+1, terminal) |
-| danger | state 7 (-1, non-terminal) |
-| step reward | -0.1 |
-| max steps | 30 |
-| discount factor | 0.95 |
+| Grid size | 3x4 (12 states) |
+| Actions | Up, right, left, down |
+| Start | State 8 (bottom-left) |
+| Wall | State 5 (bounce back) |
+| Goal | State 3 (+1, terminal) |
+| Danger | State 7 (-1, non-terminal) |
+| Step reward | -0.1 |
+| Max steps | 30 |
+| Discount factor | 0.95 |
 
 ---
 
-## algorithms
+## Algorithms
 
-### i. on-policy mc with exploring starts
-each episode starts at a random (state, action) pair, then follows the greedy policy. guarantees full coverage of the state-action space from episode 1
+### i. On-policy MC with exploring starts
+Each episode starts at a random (state, action) pair, then follows the greedy policy. Guarantees full coverage of the state-action space from episode 1
 
-### ii. on-policy mc without exploring starts
-always starts from state 8. picks random actions 10% of the time, greedy 90%. true on-policy learning without exploring starts
+### ii. On-policy MC without exploring starts
+Always starts from state 8. Picks random actions 10% of the time, greedy 90%. True on-policy learning without exploring starts
 
-### iii. off-policy mc prediction
-evaluates a target policy (the greedy policy from algorithm i) using episodes collected by a uniform random behaviour policy. uses weighted importance sampling to correct for the distribution mismatch
+### iii. Off-policy MC prediction
+Evaluates a target policy (the greedy policy from algorithm i) using episodes collected by a uniform random behaviour policy. Uses weighted importance sampling to correct for the distribution mismatch
 
-### iv. off-policy mc control
-learns a greedy target policy while following a uniform random behaviour policy. the most general setup — full exploration while converging to the optimal policy
+### iv. Off-policy MC control
+Learns a greedy target policy while following a uniform random behaviour policy. The most general setup — full exploration while converging to the optimal policy
 
-all four use **first-visit mc** for lower variance
+All four use **first-visit MC** for lower variance
 
 ---
 
-## setup
+## Setup
 
 ```bash
 # clone repository
@@ -92,7 +92,7 @@ pip install -r requirements.txt
 
 ---
 
-## usage
+## Usage
 
 ```bash
 # run main program (generates figures + prints q-tables)
@@ -102,17 +102,17 @@ python main.py
 jupyter notebook notebooks/01-main.ipynb
 ```
 
-### generated outputs
+### Generated outputs
 
-| file | description |
+| File | Description |
 |------|-------------|
-| `docs/02-results/fig01_mc_policies.png` | learned q-value heatmaps + policy arrows for all 3 control methods |
-| `docs/02-results/fig02_mc_prediction.png` | off-policy state-value prediction v(s) |
-| `docs/02-results/fig03_mc_learning_curves.png` | episode reward curves for all methods |
+| `docs/02-results/fig01_mc_policies.png` | Learned q-value heatmaps + policy arrows for all 3 control methods |
+| `docs/02-results/fig02_mc_prediction.png` | Off-policy state-value prediction v(s) |
+| `docs/02-results/fig03_mc_learning_curves.png` | Episode reward curves for all methods |
 
 ---
 
-## project structure
+## Project structure
 
 ```
 cisc-856-assignment-2/
@@ -138,78 +138,78 @@ cisc-856-assignment-2/
 
 ---
 
-## results
+## Results
 
-### learned q-table (exploring starts)
+### Learned q-table (exploring starts)
 
-| state | up | right | left | down | best |
+| State | Up | Right | Left | Down | Best |
 |-------|----|-------|------|------|------|
-| 0 | 0.468 | **0.616** | 0.476 | 0.343 | right |
-| 1 | 0.607 | **0.755** | 0.486 | 0.617 | right |
-| 2 | 0.743 | **0.900** | 0.617 | 0.617 | right |
-| goal | 0.000 | 0.000 | 0.000 | 0.000 | - |
-| 4 | **0.484** | 0.352 | 0.343 | 0.187 | up |
-| 6 | **0.754** | -0.245 | 0.601 | 0.472 | up |
-| fire | **0.900** | -0.245 | 0.608 | 0.327 | up |
-| start | **0.356** | 0.342 | 0.165 | 0.216 | up |
-| 9 | 0.340 | **0.482** | 0.219 | 0.353 | right |
-| 10 | **0.612** | 0.346 | 0.353 | 0.458 | up |
-| 11 | -0.245 | 0.350 | **0.483** | 0.346 | left |
+| 0 | 0.468 | **0.616** | 0.476 | 0.343 | Right |
+| 1 | 0.607 | **0.755** | 0.486 | 0.617 | Right |
+| 2 | 0.743 | **0.900** | 0.617 | 0.617 | Right |
+| Goal | 0.000 | 0.000 | 0.000 | 0.000 | - |
+| 4 | **0.484** | 0.352 | 0.343 | 0.187 | Up |
+| 6 | **0.754** | -0.245 | 0.601 | 0.472 | Up |
+| Fire | **0.900** | -0.245 | 0.608 | 0.327 | Up |
+| Start | **0.356** | 0.342 | 0.165 | 0.216 | Up |
+| 9 | 0.340 | **0.482** | 0.219 | 0.353 | Right |
+| 10 | **0.612** | 0.346 | 0.353 | 0.458 | Up |
+| 11 | -0.245 | 0.350 | **0.483** | 0.346 | Left |
 
-the learned policy routes from start (8) → up → 4 → up → 0 → right → 1 → right → 2 → right → goal (3)
+The learned policy routes from start (8) → up → 4 → up → 0 → right → 1 → right → 2 → right → goal (3)
 
-### sample output
-| state | v(s) |
+### Sample output
+| State | v(s) |
 |-------|------|
 | 0 | 0.578 |
 | 1 | 0.726 |
 | 2 | 0.900 |
-| goal | 0.000 |
+| Goal | 0.000 |
 | 4 | 0.444 |
 | 6 | 0.726 |
-| fire | 0.900 |
-| start | 0.331 |
+| Fire | 0.900 |
+| Start | 0.331 |
 | 9 | 0.448 |
 | 10 | 0.574 |
 | 11 | 0.402 |
 
-all four algorithms converge successfully. on-policy methods converge faster (~8k episodes) while off-policy methods require ~16k episodes due to importance sampling variance
+All four algorithms converge successfully. On-policy methods converge faster (~8k episodes) while off-policy methods require ~16k episodes due to importance sampling variance
 
-### figures
+### Figures
 
-### learned policies
+### Learned policies
 
-![policy comparison - all three control methods](docs/02-results/fig01_mc_policies.png)
+![Policy comparison - all three control methods](docs/02-results/fig01_mc_policies.png)
 
-figure 1 compares the q-value heatmaps and policy arrows for all three control methods. all three discover essentially the same optimal path: start (8) → up → 4 → up → 0 → right → 1 → right → 2 → right → goal (3). the off-policy control method has noisier q-values at less-visited states but the policy stays correct.
+Figure 1 compares the q-value heatmaps and policy arrows for all three control methods. All three discover essentially the same optimal path: start (8) → up → 4 → up → 0 → right → 1 → right → 2 → right → goal (3). The off-policy control method has noisier q-values at less-visited states but the policy stays correct.
 
-### off-policy prediction heatmap
+### Off-policy prediction heatmap
 
-![state-value function from weighted is](docs/02-results/fig02_mc_prediction.png)
+![State-value function from weighted IS](docs/02-results/fig02_mc_prediction.png)
 
-figure 2 shows the state-value function v(s) estimated by off-policy weighted importance sampling. the target policy is the greedy policy learned by algorithm i. the heatmap clearly shows higher values near the goal, with the wall cell blanked out.
+Figure 2 shows the state-value function v(s) estimated by off-policy weighted importance sampling. The target policy is the greedy policy learned by algorithm i. The heatmap clearly shows higher values near the goal, with the wall cell blanked out.
 
-### learning curves
+### Learning curves
 
-![episode reward curves (window=200)](docs/02-results/fig03_mc_learning_curves.png)
+![Episode reward curves (window=200)](docs/02-results/fig03_mc_learning_curves.png)
 
-figure 3 plots total reward per episode smoothed over 200 episodes. all three methods converge to stable positive reward:
-- **exploring starts** - converges fastest, reaching positive reward within ~500 episodes
-- **epsilon-greedy** - slightly slower start because the 10% random actions add noise, but converges to the same level
-- **off-policy control** - takes the longest and has the most variance (needs 2x episodes), because the uniform behaviour policy generates lots of irrelevant trajectories
+Figure 3 plots total reward per episode smoothed over 200 episodes. All three methods converge to stable positive reward:
+- **Exploring starts** - Converges fastest, reaching positive reward within ~500 episodes
+- **Epsilon-greedy** - Slightly slower start because the 10% random actions add noise, but converges to the same level
+- **Off-policy control** - Takes the longest and has the most variance (needs 2x episodes), because the uniform behaviour policy generates lots of irrelevant trajectories
 
-see `docs/02-results/` for the generated visualizations
+See `docs/02-results/` for the generated visualizations
 
 ---
 
-## report
+## Report
 
-full report at [`docs/03-deliverables/01-report.md`](docs/03-deliverables/01-report.md).
+Full report at [`docs/03-deliverables/01-report.md`](docs/03-deliverables/01-report.md).
 
-covers methodology, results, exploration strategy breakdown, and challenges encountered.
+Covers methodology, results, exploration strategy breakdown, and challenges encountered.
 
 ---
 
 ## Author
 
-elsayed elmandoh - NLP/LLM Engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
+Elsayed Elmandoh - NLP/LLM Engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
