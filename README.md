@@ -212,4 +212,4 @@ covers methodology, results, exploration strategy breakdown, and challenges enco
 
 ## Author
 
-elsayed elmandoh - AI Engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
+elsayed elmandoh - nlp/llm engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
