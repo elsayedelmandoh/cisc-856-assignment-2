@@ -214,7 +214,8 @@ covers methodology, results, exploration strategy breakdown, and challenges enco
 
 ---
 
-## author
+## Author
 
-elsayed elmandoh - nlp engineer - [linktree](https://linktr.ee/elsayedelmandoh)
+developed by
 
+* elsayed elmandoh - nlp/llm engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
